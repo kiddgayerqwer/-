@@ -109,6 +109,9 @@
     .v-item.sel .v-check { color: #fff; }
     .v-item.sel { outline: 3px solid #a855f7; outline-offset: -3px; }
     .v-item.sel .v-check { background: #a855f7; border-color: #a855f7; }
+    .v-upload { position: relative; aspect-ratio: 9/16; border-radius: 6px; border: 2px dashed rgba(168,85,247,.6); background: rgba(168,85,247,.08); color: #d8b4fe; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 13px; font-weight: 700; cursor: pointer; padding: 0; }
+    .v-upload .v-plus { font-size: 36px; line-height: 1; font-weight: 300; }
+    .v-upload.over { background: rgba(168,85,247,.25); border-color: #a855f7; }
     .v-empty { grid-column: 1 / -1; text-align: center; color: rgba(255,255,255,.45); font-size: 14px; padding: 60px 20px; line-height: 1.8; }
     .v-bar { display: flex; gap: 8px; padding: 10px 14px; border-top: 1px solid rgba(255,255,255,.08); background: rgba(10,15,25,.9); flex-wrap: wrap; }
     .v-bar .v-btn { flex: 1 1 auto; }
@@ -331,8 +334,21 @@
         const g = document.getElementById('vGrid');
         thumbUrls.forEach(u => URL.revokeObjectURL(u)); thumbUrls = [];
         g.innerHTML = '';
+        if (!selectMode) {
+            // 專用上傳窗口：點一下或拖放影片到這裡，直接匯入目前資料夾
+            const up = el(`<button type="button" class="v-upload"><span class="v-plus">＋</span><span>上傳影片</span></button>`);
+            up.onclick = () => document.getElementById('vFileInput').click();
+            up.addEventListener('dragover', e => { e.preventDefault(); up.classList.add('over'); });
+            up.addEventListener('dragleave', () => up.classList.remove('over'));
+            up.addEventListener('drop', e => {
+                e.preventDefault(); e.stopPropagation(); up.classList.remove('over');
+                const files = e.dataTransfer ? [...e.dataTransfer.files] : [];
+                if (files.length) importFiles(files);
+            });
+            g.appendChild(up);
+        }
         if (!items.length) {
-            g.innerHTML = `<div class="v-empty">這裡還沒有影片<br>點下方「＋ 匯入影片」從手機相簿或雲端硬碟加入</div>`;
+            g.insertAdjacentHTML('beforeend', `<div class="v-empty">這裡還沒有影片<br>點上方「上傳影片」，或下方「＋ 匯入影片」從手機相簿或雲端硬碟加入</div>`);
         }
         items.forEach(it => {
             const b = el(`<button type="button" class="v-item${selected.has(it.id) ? ' sel' : ''}" data-id="${it.id}"><span class="v-check">✓</span></button>`);
